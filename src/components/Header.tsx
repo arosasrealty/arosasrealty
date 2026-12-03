@@ -47,10 +47,10 @@ export default function Header() {
             {/* Contacto Directo */}
             <div className="hidden md:flex items-center gap-6 text-slate-300 font-semibold text-[11px]">
               <a 
-                href="mailto:dcalexrosas@gmail.com" 
+                href="mailto:contacto@arosasrealty.com" 
                 className="hover:text-white transition-colors"
               >
-                dcalexrosas@gmail.com
+                contacto@arosasrealty.com
               </a>
               <span className="text-slate-600 font-normal">|</span>
               <a 
