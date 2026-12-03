@@ -1,8 +1,9 @@
 // src/lib/property.ts
 // Utilidades compartidas: domicilio atomizado, coordenadas, mapas, ID corto e imágenes.
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://arosasrealty-sigma.vercel.app';
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.arosasrealty.com'
+).replace(/\/+$/, '');
 
 export const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '525544857098'; // WhatsApp Business de Arosas Realty

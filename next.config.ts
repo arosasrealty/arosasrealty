@@ -1,12 +1,17 @@
-import type { NextConfig } from "next";
+// next.config.ts  (raíz del proyecto, junto a package.json)
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'arosasrealty-sigma.vercel.app' }],
+        destination: 'https://www.arosasrealty.com/:path*',
+        permanent: true,
+      },
+    ];
+  },
 };
-
-module.exports = {
-  allowedDevOrigins: ['192.168.1.76'],
-}
-
 
 export default nextConfig;
