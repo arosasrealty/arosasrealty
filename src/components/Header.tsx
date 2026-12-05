@@ -32,8 +32,8 @@ export default function Header() {
           </nav>
         ) : (
           /* NAVEGACIÓN PÚBLICA ORIGINAL */
-          <div className="flex items-center gap-6">
-            <nav className="flex items-center gap-6 text-slate-200 text-xs font-semibold">
+          <div className="flex items-center gap-4 md:gap-6">
+            <nav className="flex items-center gap-4 md:gap-6 text-slate-200 text-xs font-semibold">
               <Link href="/" className="hover:text-[#C5A059] transition-colors uppercase">
                 INICIO
               </Link>
@@ -64,6 +64,18 @@ export default function Header() {
         )}
 
       </div>
+
+      {/* Contacto en móvil: franja compacta bajo el logo (en md+ va dentro de la barra) */}
+      {!isAdmin && (
+        <div className="md:hidden border-t border-slate-800 bg-[#0B1A2D] px-4 py-2 flex items-center justify-between gap-3 text-[11px] font-semibold">
+          <a href="mailto:contacto@arosasrealty.com" className="text-slate-300 hover:text-white transition-colors truncate">
+            contacto@arosasrealty.com
+          </a>
+          <a href="tel:+525544857098" className="text-[#C5A059] font-bold whitespace-nowrap hover:text-amber-300 transition-colors">
+            +52 55 4485 7098
+          </a>
+        </div>
+      )}
     </header>
   );
 }
