@@ -4,6 +4,8 @@ import { useEffect, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus } from '@/lib/propertyStatus';
+import { revalidatePublicPages } from '@/lib/revalidateClient';
 import { geocodeAddress, EXTRA_SPACES, MX_STATES, normalizeState, parseSpaceCounts, resolveLocation } from '@/lib/property';
 
 interface PropertyForm {
@@ -207,7 +209,7 @@ function EditPropertyContent() {
             city: resolveLocation(data.city, data.state).city,
             state: resolveLocation(data.city, data.state).state,
             postal_code: data.postal_code || '',
-            status: data.status || 'disponible',
+            status: normalizeStatus(data.status, data.type),
             short_description: data.short_description || '',
             show_on_landing: Boolean(data.show_on_landing),
             amenities: data.amenities || [],
@@ -359,6 +361,7 @@ function EditPropertyContent() {
       if (error) {
         showAlert('Error al Actualizar', error.message, 'error');
       } else {
+        await revalidatePublicPages();
         showAlert(
           '¡Operación Exitosa!',
           'La propiedad ha sido actualizada correctamente en la base de datos.',
@@ -371,6 +374,7 @@ function EditPropertyContent() {
       if (error) {
         showAlert('Error al Registrar', error.message, 'error');
       } else {
+        await revalidatePublicPages();
         showAlert(
           '¡Operación Exitosa!',
           'La propiedad ha sido registrada exitosamente.',
@@ -867,11 +871,15 @@ function EditPropertyContent() {
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                   className="w-full text-xs font-medium p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
                 >
-                  <option value="disponible">Disponible</option>
-                  <option value="reservado">Reservado</option>
-                  <option value="vendido">Vendido</option>
-                  <option value="rentado">Rentado</option>
+                  {PROPERTY_STATUSES.map((s) => (
+                    <option key={s.value} value={s.value}>{s.label}</option>
+                  ))}
                 </select>
+                <p className={`text-[10px] font-semibold mt-1 ${form.status === PUBLIC_STATUS ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  {form.status === PUBLIC_STATUS
+                    ? '🌐 Se muestra en el sitio público'
+                    : '🔒 Solo visible en el panel admin (no aparece en el sitio)'}
+                </p>
               </div>
 
               <div>

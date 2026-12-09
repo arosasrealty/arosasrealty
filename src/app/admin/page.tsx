@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { buildFullAddress } from '@/lib/property';
 import { exportPropertiesToExcel } from '@/lib/exportProperties';
 
+import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus, statusInfo } from '@/lib/propertyStatus';
+import { revalidatePublicPages } from '@/lib/revalidateClient';
 interface Property {
   id: string;
   short_code?: string;
@@ -37,6 +39,8 @@ export default function AdminDashboardPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [statusFilter, setStatusFilter] = useState<string>('todos');
+  const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
 
   async function handleExportExcel(): Promise<void> {
     setExporting(true);
@@ -97,8 +101,27 @@ export default function AdminDashboardPage() {
 
     await supabase.from('property_images').delete().eq('property_id', id);
     await supabase.from('properties').delete().eq('id', id);
+    await revalidatePublicPages();
     checkUserAndFetch();
   };
+
+  // Cambio rápido de estatus desde la lista
+  const handleStatusChange = async (id: string, newStatus: string): Promise<void> => {
+    setSavingStatusId(id);
+    const { error } = await supabase.from('properties').update({ status: newStatus }).eq('id', id);
+    if (error) {
+      alert('No se pudo cambiar el estatus: ' + error.message);
+    } else {
+      setProperties((prev) => prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
+      await revalidatePublicPages();
+    }
+    setSavingStatusId(null);
+  };
+
+  const countByStatus = (value: string) => properties.filter((p) => normalizeStatus(p.status, p.type) === value).length;
+  const visibleProperties = statusFilter === 'todos'
+    ? properties
+    : properties.filter((p) => normalizeStatus(p.status, p.type) === statusFilter);
 
   if (loading) {
     return (
@@ -149,8 +172,27 @@ export default function AdminDashboardPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex justify-between items-center border-b border-slate-100 pb-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Inmuebles Registrados ({properties.length})
+              Inmuebles Registrados ({visibleProperties.length}{statusFilter !== 'todos' ? ` de ${properties.length}` : ''})
             </h2>
+          </div>
+
+          {/* Filtro por estatus */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setStatusFilter('todos')}
+              className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition ${statusFilter === 'todos' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'}`}
+            >
+              Todos ({properties.length})
+            </button>
+            {PROPERTY_STATUSES.map((st) => (
+              <button
+                key={st.value}
+                onClick={() => setStatusFilter(st.value)}
+                className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition ${statusFilter === st.value ? 'bg-slate-800 text-white border-slate-800' : `${st.badge} hover:opacity-80`}`}
+              >
+                {st.label} ({countByStatus(st.value)})
+              </button>
+            ))}
           </div>
 
           {properties.length === 0 ? (
@@ -159,7 +201,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {properties.map((prop) => (
+              {visibleProperties.map((prop) => (
                 <div key={prop.id} className="py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -169,8 +211,11 @@ export default function AdminDashboardPage() {
                       <span className="text-[10px] font-extrabold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                         {prop.type} / {prop.category}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                        {prop.status}
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusInfo(prop.status, prop.type).badge}`}>
+                        {statusInfo(prop.status, prop.type).label}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-500">
+                        {normalizeStatus(prop.status, prop.type) === PUBLIC_STATUS ? '🌐 Público' : '🔒 Solo admin'}
                       </span>
                       {prop.show_on_landing && (
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
@@ -202,7 +247,18 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+                  <div className="flex items-center gap-2 w-full md:w-auto justify-end flex-wrap">
+                    <select
+                      value={normalizeStatus(prop.status, prop.type)}
+                      onChange={(e) => handleStatusChange(prop.id, e.target.value)}
+                      disabled={savingStatusId === prop.id}
+                      title="Cambiar estatus"
+                      className="text-xs font-bold p-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-blue-600 disabled:opacity-50"
+                    >
+                      {PROPERTY_STATUSES.map((st) => (
+                        <option key={st.value} value={st.value}>{st.label}</option>
+                      ))}
+                    </select>
                     <Link
                       href={`/admin/edit?id=${prop.id}`}
                       className="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition border border-slate-300"

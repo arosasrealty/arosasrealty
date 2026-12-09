@@ -1,6 +1,7 @@
 // src/lib/exportProperties.ts
 // Exporta todas las propiedades registradas (todos sus campos) a un archivo .xlsx
 import { buildXlsx, type XlsxCell } from '@/lib/xlsxWriter';
+import { statusInfo } from '@/lib/propertyStatus';
 import {
   EXTRA_SPACES,
   buildFullAddress,
@@ -49,7 +50,7 @@ export async function exportPropertiesToExcel(properties: any[], images: ImageRo
     ['Título', 40, (p) => txt(p.title)],
     ['Tipo', 10, (p) => txt(p.type)],
     ['Categoría', 14, (p) => txt(p.category)],
-    ['Estatus', 13, (p) => txt(p.status)],
+    ['Estatus', 20, (p) => txt(statusInfo(p.status, p.type).label)],
     ['Precio', 14, (p) => num(p.price, '#,##0.00')],
     ['Moneda', 9, (p) => txt(p.currency)],
     ['Recámaras', 11, (p) => num(p.bedrooms)],

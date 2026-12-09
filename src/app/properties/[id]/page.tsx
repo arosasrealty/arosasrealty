@@ -14,9 +14,10 @@ import {
   propertyPath,
   resolveLocation,
 } from '@/lib/property';
+import { PUBLIC_STATUS } from '@/lib/propertyStatus';
 import PropertyDetailClient from './PropertyDetailClient';
 
-export const revalidate = 3600; // refresca metadatos cada hora
+export const revalidate = 600; // se regenera como máximo cada 10 min (y al instante cuando el admin guarda)
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,7 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const p = await getProperty(id);
 
-  if (!p) return { title: 'Propiedad no encontrada', robots: { index: false, follow: false } };
+  // Solo las propiedades 'disponible' son públicas; las demás responden 404
+  if (!p || p.status !== PUBLIC_STATUS) {
+    return { title: 'Propiedad no disponible', robots: { index: false, follow: true } };
+  }
 
   const operation = (p.type || '').toLowerCase() === 'renta' ? 'en renta' : 'en venta';
   const category = p.category || 'Propiedad';
@@ -52,8 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    // Una propiedad que ya no está disponible deja de indexarse
-    robots: p.status === 'disponible' ? { index: true, follow: true } : { index: false, follow: true },
+    robots: { index: true, follow: true },
     openGraph: {
       type: 'website',
       url: path,
@@ -70,7 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PropertyPage({ params }: Props) {
   const { id } = await params;
   const p = await getProperty(id);
-  if (!p) notFound();
+  if (!p || p.status !== PUBLIC_STATUS) notFound();
 
   const coords = getCoords(p);
   const loc = resolveLocation(p.city, p.state);
@@ -88,7 +91,7 @@ export default async function PropertyPage({ params }: Props) {
       '@type': 'Offer',
       price: p.price,
       priceCurrency: p.currency || 'MXN',
-      availability: p.status === 'disponible' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+      availability: 'https://schema.org/InStock',
     },
     contentLocation: {
       '@type': 'Place',
