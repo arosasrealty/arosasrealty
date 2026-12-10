@@ -116,6 +116,7 @@ export default function AdminDashboardPage() {
     await supabase.from('property_images').delete().eq('property_id', id);
     await supabase.from('properties').delete().eq('id', id);
     await revalidatePublicPages();
+    router.refresh();
     checkUserAndFetch();
   };
 
@@ -133,6 +134,7 @@ export default function AdminDashboardPage() {
       alert('La base de datos no aplicó el cambio (posible falta de permisos). Cierra sesión y vuelve a entrar.');
     } else {
       await revalidatePublicPages();
+      router.refresh(); // limpia la caché de navegación: al ir a /catalogue o a la home se ve el dato nuevo
     }
     // Siempre se vuelve a leer de la base: lo que ves es lo que realmente quedó guardado
     await checkUserAndFetch(true);
