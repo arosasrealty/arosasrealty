@@ -357,16 +357,33 @@ function EditPropertyContent() {
     };
 
     if (form.id) {
-      const { error } = await supabase.from('properties').update(payload).eq('id', form.id);
+      const { data: saved, error } = await supabase
+        .from('properties')
+        .update(payload)
+        .eq('id', form.id)
+        .select('id, status');
       if (error) {
         showAlert('Error al Actualizar', error.message, 'error');
+      } else if (!saved || saved.length === 0) {
+        // Supabase no marca error cuando una política de seguridad (RLS) bloquea el UPDATE: simplemente no cambia nada
+        showAlert(
+          'No se guardó el cambio',
+          'La base de datos no aplicó la actualización (posible falta de permisos). Cierra sesión, vuelve a entrar e intenta de nuevo.',
+          'error'
+        );
+      } else if (saved[0].status !== form.status) {
+        showAlert(
+          'Estatus no guardado',
+          `La base de datos guardó "${saved[0].status}" en lugar de "${form.status}". Revisa el script SQL de estatus.`,
+          'error'
+        );
       } else {
         await revalidatePublicPages();
         showAlert(
           '¡Operación Exitosa!',
           'La propiedad ha sido actualizada correctamente en la base de datos.',
           'success',
-          () => router.push('/admin')
+          () => { router.push('/admin'); router.refresh(); }
         );
       }
     } else {
@@ -836,19 +853,7 @@ function EditPropertyContent() {
               🏷️ Clasificación y Precio
             </span>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Operación</label>
-                <select
-                  value={form.type}
-                  onChange={(e) => handleOperationTypeChange(e.target.value)}
-                  className="w-full text-xs font-medium p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
-                >
-                  <option value="venta">Venta</option>
-                  <option value="renta">Renta</option>
-                </select>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Categoría</label>
                 <select
@@ -865,21 +870,15 @@ function EditPropertyContent() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Estatus</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">Tipo de operación</label>
                 <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  value={form.type}
+                  onChange={(e) => handleOperationTypeChange(e.target.value)}
                   className="w-full text-xs font-medium p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
                 >
-                  {PROPERTY_STATUSES.map((s) => (
-                    <option key={s.value} value={s.value}>{s.label}</option>
-                  ))}
+                  <option value="venta">Venta</option>
+                  <option value="renta">Renta</option>
                 </select>
-                <p className={`text-[10px] font-semibold mt-1 ${form.status === PUBLIC_STATUS ? 'text-emerald-700' : 'text-slate-500'}`}>
-                  {form.status === PUBLIC_STATUS
-                    ? '🌐 Se muestra en el sitio público'
-                    : '🔒 Solo visible en el panel admin (no aparece en el sitio)'}
-                </p>
               </div>
 
               <div>
@@ -986,7 +985,8 @@ function EditPropertyContent() {
               </div>
             </div>
 
-            {/* LADO DERECHO: Checkbox Landing Page */}
+            {/* LADO DERECHO: Landing Page + Estatus del registro */}
+            <div className="flex flex-col gap-4">
             <div className="bg-amber-50/60 border border-amber-200/80 p-4 rounded-2xl flex items-center justify-between">
               <div className="space-y-0.5 pr-2">
                 <label htmlFor="show_on_landing" className="text-[11px] font-black text-amber-900 uppercase tracking-wide cursor-pointer block">
@@ -1003,6 +1003,35 @@ function EditPropertyContent() {
                 onChange={(e) => setForm({ ...form, show_on_landing: e.target.checked })}
                 className="w-5 h-5 accent-slate-900 rounded cursor-pointer flex-shrink-0"
               />
+            </div>
+
+            {/* Estatus del registro (condición de la propiedad) */}
+            <div className="bg-slate-50/80 border border-slate-200 p-4 rounded-2xl space-y-2">
+              <label htmlFor="status" className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                📋 Estatus del registro
+              </label>
+              <select
+                id="status"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="w-full text-xs font-semibold p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
+              >
+                {PROPERTY_STATUSES.map((st) => (
+                  <option key={st.value} value={st.value}>{st.label}</option>
+                ))}
+              </select>
+              <p className={`text-[10px] font-semibold ${form.status === PUBLIC_STATUS ? 'text-emerald-700' : 'text-slate-500'}`}>
+                {form.status === PUBLIC_STATUS
+                  ? '🌐 Se muestra en el sitio público'
+                  : '🔒 Solo visible en el panel admin (no aparece en el sitio)'}
+              </p>
+              {form.show_on_landing && form.status !== PUBLIC_STATUS && (
+                <p className="text-[10px] font-semibold text-amber-700">
+                  ⚠️ Está marcada para el landing, pero no se mostrará mientras su estatus no sea Disponible.
+                </p>
+              )}
+            </div>
+
             </div>
 
           </div>

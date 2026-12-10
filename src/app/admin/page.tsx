@@ -67,10 +67,24 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     checkUserAndFetch();
+
+    // Al volver a esta pestaña/pantalla, recarga desde la base para mostrar siempre el estatus real
+    const refresh = () => {
+      if (document.visibilityState === 'visible') checkUserAndFetch(true);
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, []);
 
-  async function checkUserAndFetch(): Promise<void> {
-    setLoading(true);
+  // silent = true: recarga sin pantalla de "Verificando credenciales"
+  async function checkUserAndFetch(silent: boolean = false): Promise<void> {
+    if (!silent) setLoading(true);
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
@@ -108,13 +122,20 @@ export default function AdminDashboardPage() {
   // Cambio rápido de estatus desde la lista
   const handleStatusChange = async (id: string, newStatus: string): Promise<void> => {
     setSavingStatusId(id);
-    const { error } = await supabase.from('properties').update({ status: newStatus }).eq('id', id);
+    const { data: saved, error } = await supabase
+      .from('properties')
+      .update({ status: newStatus })
+      .eq('id', id)
+      .select('id, status');
     if (error) {
       alert('No se pudo cambiar el estatus: ' + error.message);
+    } else if (!saved || saved.length === 0) {
+      alert('La base de datos no aplicó el cambio (posible falta de permisos). Cierra sesión y vuelve a entrar.');
     } else {
-      setProperties((prev) => prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
       await revalidatePublicPages();
     }
+    // Siempre se vuelve a leer de la base: lo que ves es lo que realmente quedó guardado
+    await checkUserAndFetch(true);
     setSavingStatusId(null);
   };
 
