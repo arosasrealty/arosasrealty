@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { supabase } from '@/lib/supabase';
+import { useLiveUpdates } from '@/lib/useLiveUpdates';
 import { propertyPath } from '@/lib/property';
 import { HOME_SELECT, mapLandingProperties, type LandingProperty } from '@/lib/propertyMappers';
 
@@ -14,6 +15,17 @@ export default function HomePage({ initialProperties }: { initialProperties: Lan
   const [showMap, setShowMap] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Tiempo real: si el admin cambia el estatus de una propiedad, el carrusel se actualiza solo
+  const refetchLive = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('properties')
+      .select(HOME_SELECT)
+      .eq('status', 'disponible');
+    if (error || !data) return;
+    setProperties(mapLandingProperties(data));
+  }, []);
+  useLiveUpdates(refetchLive);
+
   // Tarjetas visibles a la vez: 1 en móvil, 3 desde md (768px). El HTML inicial asume 3; el CSS ya adapta el ancho.
   const [perView, setPerView] = useState(3);
   const touchStartX = useRef<number | null>(null);

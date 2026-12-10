@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useLiveUpdates } from '@/lib/useLiveUpdates';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { jsPDF } from 'jspdf';
@@ -93,6 +94,9 @@ function getFormattedPublicationDate(dateString?: string): { relative: string; e
 
 export default function PropertyDetailClient({ id: propertyId }: PageProps) {
   const router = useRouter();
+
+  // Tiempo real: si esta propiedad deja de estar disponible, el servidor responde "no disponible" y se muestra el aviso
+  useLiveUpdates(() => router.refresh());
 
   const [property, setProperty] = useState<Property | null>(null);
   const [images, setImages] = useState<PropertyImage[]>([]);
@@ -466,7 +470,7 @@ export default function PropertyDetailClient({ id: propertyId }: PageProps) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
-      doc.text('AROSAS REALTY • Catálogo Inmobiliario Ejecutivo (www.arosasrealty.com)', margin, footerY);
+      doc.text('AROSAS REALTY • Catálogo Inmobiliario Ejecutivo (arosasrealty.com.mx)', margin, footerY);
       doc.text(`Página ${p} de ${totalPages}`, pageWidth - margin, footerY, { align: 'right' });
     }
 

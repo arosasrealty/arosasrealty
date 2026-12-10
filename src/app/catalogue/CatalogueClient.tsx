@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { supabase } from '@/lib/supabase';
+import { useLiveUpdates } from '@/lib/useLiveUpdates';
 import Link from 'next/link';
 import CopyAddressButton from '@/components/CopyAddressButton';
 import { propertyPath } from '@/lib/property';
@@ -82,6 +83,18 @@ export default function CatalogueClient({ initialProperties }: { initialProperti
     }
     fetchProperties();
   }, [initialProperties]);
+
+  // Tiempo real: si el admin cambia el estatus de una propiedad, esta lista se actualiza sola
+  const refetchLive = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('properties')
+      .select(CATALOGUE_SELECT)
+      .eq('status', 'disponible')
+      .order('created_at', { ascending: false });
+    if (error || !data) return;
+    setProperties(mapCatalogueProperties(data));
+  }, []);
+  useLiveUpdates(refetchLive);
 
   // Filtrado y Ordenamiento Reactivo
   useEffect(() => {
