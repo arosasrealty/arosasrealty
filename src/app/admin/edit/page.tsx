@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus } from '@/lib/propertyStatus';
 import { revalidatePublicPages } from '@/lib/revalidateClient';
+import { canonicalizeAmenity, collectCustomAmenities, hasAmenity } from '@/lib/amenities';
 import { geocodeAddress, EXTRA_SPACES, MX_STATES, normalizeState, parseSpaceCounts, resolveLocation } from '@/lib/property';
 
 interface PropertyForm {
@@ -90,6 +91,30 @@ function EditPropertyContent() {
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [newAmenityInput, setNewAmenityInput] = useState<string>('');
+  // Sugerencias de amenidades: vienen del catálogo que administras en /admin/amenities
+  const [amenityOptions, setAmenityOptions] = useState<string[]>([...COMMON_AMENITIES]);
+  const [catalogReady, setCatalogReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.from('amenities').select('name');
+      if (cancelled) return;
+      if (!error && data) {
+        const names = data.map((r: any) => String(r.name)).sort((a, b) => a.localeCompare(b, 'es'));
+        setAmenityOptions(names.length ? names : [...COMMON_AMENITIES]);
+        setCatalogReady(true);
+        return;
+      }
+      // Respaldo: si todavía no existe la tabla del catálogo, se usan las ya escritas en otras propiedades
+      const { data: rows } = await supabase.from('properties').select('amenities');
+      if (cancelled || !rows) return;
+      setAmenityOptions([...COMMON_AMENITIES, ...collectCustomAmenities(rows.map((r: any) => r.amenities), COMMON_AMENITIES)]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Estado para controlar el Modal Personalizado
   const [modal, setModal] = useState<ModalState>({
@@ -274,8 +299,21 @@ function EditPropertyContent() {
   };
 
   const handleAddAmenity = (amenityToAdd: string) => {
-    if (form.amenities.includes(amenityToAdd)) return;
-    setForm({ ...form, amenities: [...form.amenities, amenityToAdd] });
+    // Respeta la escritura ya existente (p. ej. "cine" -> "Cine") y evita duplicados
+    const canonical = canonicalizeAmenity(amenityToAdd, amenityOptions);
+    if (!canonical || hasAmenity(form.amenities, canonical)) return;
+    setForm({ ...form, amenities: [...form.amenities, canonical] });
+
+    // Si es nueva, también se guarda en el catálogo para usarla en otras propiedades
+    if (catalogReady && !hasAmenity(amenityOptions, canonical)) {
+      setAmenityOptions((prev) => [...prev, canonical].sort((a, b) => a.localeCompare(b, 'es')));
+      supabase
+        .from('amenities')
+        .insert({ name: canonical })
+        .then(({ error }) => {
+          if (error && error.code !== '23505') console.warn('No se pudo guardar la amenidad en el catálogo:', error.message);
+        });
+    }
   };
 
   const handleRemoveAmenity = (amenityToRemove: string) => {
@@ -600,10 +638,15 @@ function EditPropertyContent() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-500 block">Sugerencias rápidas:</span>
+              <span className="text-[10px] font-bold text-slate-500 block">
+                Sugerencias rápidas:
+                <Link href="/admin/amenities" target="_blank" className="ml-2 font-semibold text-blue-600 hover:underline">
+                  ⚙ Administrar lista
+                </Link>
+              </span>
               <div className="flex flex-wrap gap-1">
-                {COMMON_AMENITIES.map((amenity, idx) => {
-                  const isSelected = form.amenities.includes(amenity);
+                {amenityOptions.map((amenity, idx) => {
+                  const isSelected = hasAmenity(form.amenities, amenity);
                   return (
                     <button
                       key={idx}

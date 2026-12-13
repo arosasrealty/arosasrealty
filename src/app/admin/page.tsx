@@ -177,6 +177,12 @@ export default function AdminDashboardPage() {
               {exporting ? 'Generando...' : '📊 Exportar a Excel'}
             </button>
             <Link
+              href="/admin/amenities"
+              className="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition"
+            >
+              🏷️ Amenidades
+            </Link>
+            <Link
               href="/"
               target="_blank"
               className="text-xs font-bold text-slate-600 hover:text-blue-600 transition"

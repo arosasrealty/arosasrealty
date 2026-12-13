@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 };
 
 // ───────── DATOS DEL RESPONSABLE (completa estos valores) ─────────
-const RESPONSABLE = 'Arosas Realty — [COMPLETAR: nombre completo de la persona física o razón social]';
-const DOMICILIO = '[COMPLETAR: calle, número, colonia, alcaldía/municipio, C.P., entidad federativa]';
-const CORREO_PRIVACIDAD = 'contacto@arosasrealty.com'; // cambia si tendrás un correo exclusivo de privacidad
+const RESPONSABLE = 'Arosas Realty — Alejandro Rosas López';
+const DOMICILIO = 'calle Santa Cruz número 263, edificio Manzano 402, colonia La Nopalera, alcaldía Tláhuac, código postal 13220, entidad federativa Ciudad de México';
+const CORREO_PRIVACIDAD = 'contacto@arosasrealty.com';
 const TELEFONO = '+52 55 4485 7098';
 const SITIO = 'https://www.arosasrealty.com';
-const ULTIMA_ACTUALIZACION = '[COMPLETAR: fecha, p. ej. 15 de diciembre de 2026]';
+const ULTIMA_ACTUALIZACION = '13 de diciembre de 2026';
 // ──────────────────────────────────────────────────────────────────
 
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
