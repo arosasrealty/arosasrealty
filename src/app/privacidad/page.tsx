@@ -65,7 +65,7 @@ export default function PrivacidadPage() {
           </p>
           <p>
             Contacto en materia de privacidad: <a className="text-blue-700 underline" href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a>
-            {' '}· Tel. {TELEFONO}.
+            {' '}· Teléfono {TELEFONO}.
           </p>
         </Section>
 
