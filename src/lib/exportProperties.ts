@@ -2,6 +2,7 @@
 // Exporta todas las propiedades registradas (todos sus campos) a un archivo .xlsx
 import { buildXlsx, type XlsxCell } from '@/lib/xlsxWriter';
 import { statusInfo } from '@/lib/propertyStatus';
+import { formatLevel } from '@/lib/propertyLevels';
 import {
   EXTRA_SPACES,
   buildFullAddress,
@@ -56,7 +57,7 @@ export async function exportPropertiesToExcel(properties: any[], images: ImageRo
     ['Recámaras', 11, (p) => num(p.bedrooms)],
     ['Baños', 8, (p) => num(p.bathrooms)],
     ['Estacionamientos', 15, (p) => num(p.parking_spaces)],
-    ['Niveles', 9, (p) => num(p.levels)],
+    ['Niveles', 12, (p) => txt(formatLevel(p.levels))],
     ['Construcción (m²)', 16, (p) => num(p.area_sqm)],
     ['Terreno (m²)', 13, (p) => num(p.land_area_sqm)],
     // Una columna por cada espacio adicional (cantidad)

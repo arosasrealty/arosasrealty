@@ -9,6 +9,7 @@ import { exportPropertiesToExcel } from '@/lib/exportProperties';
 
 import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus, statusInfo } from '@/lib/propertyStatus';
 import { revalidatePublicPages } from '@/lib/revalidateClient';
+import { levelShortText } from '@/lib/propertyLevels';
 interface Property {
   id: string;
   short_code?: string;
@@ -270,7 +271,7 @@ export default function AdminDashboardPage() {
                       <span>🛏️ {prop.bedrooms || 0} rec</span>
                       <span>🚿 {prop.bathrooms || 0} baños</span>
                       <span>🚗 {prop.parking_spaces || 0} est.</span>
-                      <span>🏢 {prop.levels || 1} niv</span>
+                      <span>🏢 {levelShortText(prop.levels)}</span>
                       <span>📐 Const: {prop.area_sqm || 0} m²</span>
                       <span>🌱 Terreno: {prop.land_area_sqm || 0} m²</span>
                     </div>

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { jsPDF } from 'jspdf';
 import CopyAddressButton from '@/components/CopyAddressButton';
+import { formatLevel } from '@/lib/propertyLevels';
 import {
   buildFullAddress,
   buildWhatsAppMessage,
@@ -287,7 +288,7 @@ export default function PropertyDetailClient({ id: propertyId }: PageProps) {
       { label: 'Recamaras', value: `${property.bedrooms || 0}` },
       { label: 'Banos', value: `${property.bathrooms || 0}` },
       { label: 'Estacionamiento', value: `${property.parking_spaces || 0}` },
-      { label: 'Niveles', value: `${property.levels || 1}` },
+      { label: 'Niveles', value: formatLevel(property.levels, true) },
       { label: 'Construccion', value: `${property.area_sqm || 0} m²` },
       { label: 'Terreno', value: `${property.land_area_sqm || 0} m²` },
     ];
@@ -618,7 +619,7 @@ export default function PropertyDetailClient({ id: propertyId }: PageProps) {
                 </div>
                 <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
                   <span className="text-xs font-bold text-slate-500 leading-tight">Niveles</span>
-                  <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{property.levels || 1}</span>
+                  <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{formatLevel(property.levels)}</span>
                 </div>
                 <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
                   <span className="text-xs font-bold text-slate-500 leading-tight">Construcción</span>

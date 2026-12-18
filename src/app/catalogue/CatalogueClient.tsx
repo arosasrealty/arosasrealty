@@ -7,6 +7,7 @@ import { useLiveUpdates } from '@/lib/useLiveUpdates';
 import Link from 'next/link';
 import CopyAddressButton from '@/components/CopyAddressButton';
 import { propertyPath } from '@/lib/property';
+import { levelShortText } from '@/lib/propertyLevels';
 import {
   CATALOGUE_SELECT,
   mapCatalogueProperties,
@@ -223,7 +224,7 @@ export default function CatalogueClient({ initialProperties }: { initialProperti
                 { icon: '🛏️', text: `${prop.bedrooms ?? 0} rec` },
                 { icon: '🚿', text: `${prop.bathrooms ?? 0} baños` },
                 { icon: '🚗', text: `${prop.parking_spaces ?? 0} est.` },
-                { icon: '🏢', text: `${prop.levels ?? 1} niv` },
+                { icon: '🏢', text: levelShortText(prop.levels) },
                 { icon: '📐', text: `Const: ${prop.area_sqm ?? 0} m²` },
                 { icon: '🌱', text: `Terreno: ${prop.land_area_sqm ?? 0} m²` },
               ];

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus } from '@/lib/propertyStatus';
 import { revalidatePublicPages } from '@/lib/revalidateClient';
 import { canonicalizeAmenity, collectCustomAmenities, hasAmenity } from '@/lib/amenities';
+import { levelOptionsFor } from '@/lib/propertyLevels';
 import { geocodeAddress, EXTRA_SPACES, MX_STATES, normalizeState, parseSpaceCounts, resolveLocation } from '@/lib/property';
 
 interface PropertyForm {
@@ -385,7 +386,7 @@ function EditPropertyContent() {
       show_on_landing: form.show_on_landing,
       amenities: form.amenities,
       parking_spaces: Number(form.parking_spaces) || 0,
-      levels: Number(form.levels) || 1,
+      levels: Number.isFinite(Number(form.levels)) ? Number(form.levels) : 1, // 0 = PB, negativos = sótanos
       land_area_sqm: Number(form.land_area_sqm) || 0,
       space_counts: Object.fromEntries(Object.entries(form.space_counts).filter(([, n]) => n > 0)),
       lat: form.lat !== null && !isNaN(Number(form.lat)) ? Number(form.lat) : null,
@@ -551,12 +552,15 @@ function EditPropertyContent() {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Niveles</label>
-                <input
-                  type="number"
-                  value={form.levels === 0 ? '' : form.levels}
-                  onChange={(e) => setForm({ ...form, levels: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className="w-full text-xs font-medium p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600 text-center sm:text-left"
-                />
+                <select
+                  value={form.levels}
+                  onChange={(e) => setForm({ ...form, levels: Number(e.target.value) })}
+                  className="w-full text-xs font-medium p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
+                >
+                  {levelOptionsFor(form.levels).map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
