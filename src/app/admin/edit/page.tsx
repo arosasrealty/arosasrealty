@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { PROPERTY_STATUSES, PUBLIC_STATUS, normalizeStatus } from '@/lib/propertyStatus';
 import { revalidatePublicPages } from '@/lib/revalidateClient';
 import { canonicalizeAmenity, collectCustomAmenities, hasAmenity } from '@/lib/amenities';
-import { levelOptionsFor } from '@/lib/propertyLevels';
+import { floorOptionsFor, levelOptionsFor, usesFloorLevel } from '@/lib/propertyLevels';
 import { geocodeAddress, EXTRA_SPACES, MX_STATES, normalizeState, parseSpaceCounts, resolveLocation } from '@/lib/property';
 
 interface PropertyForm {
@@ -36,6 +36,7 @@ interface PropertyForm {
   amenities: string[];
   parking_spaces: number;
   levels: number;
+  floor_level: number | null;
   land_area_sqm: number;
   space_counts: Record<string, number>;
   publishing_agent: string;
@@ -152,6 +153,7 @@ function EditPropertyContent() {
     amenities: [],
     parking_spaces: 0,
     levels: 1,
+    floor_level: null,
     land_area_sqm: 0,
     space_counts: {},
     lat: null,
@@ -240,7 +242,8 @@ function EditPropertyContent() {
             show_on_landing: Boolean(data.show_on_landing),
             amenities: data.amenities || [],
             parking_spaces: data.parking_spaces ?? 0,
-            levels: data.levels ?? 1,
+            levels: Math.max(1, Number(data.levels) || 1),
+            floor_level: data.floor_level ?? null,
             land_area_sqm: data.land_area_sqm ?? 0,
             space_counts: parseSpaceCounts(data),
             lat: data.lat ?? null,
@@ -386,7 +389,9 @@ function EditPropertyContent() {
       show_on_landing: form.show_on_landing,
       amenities: form.amenities,
       parking_spaces: Number(form.parking_spaces) || 0,
-      levels: Number.isFinite(Number(form.levels)) ? Number(form.levels) : 1, // 0 = PB, negativos = sótanos
+      levels: Math.max(1, Number(form.levels) || 1),
+      // Piso donde se ubica (0 = PB, negativos = sótanos). Solo aplica a deptos, penthouses y oficinas
+      floor_level: usesFloorLevel(form.category) ? form.floor_level : null,
       land_area_sqm: Number(form.land_area_sqm) || 0,
       space_counts: Object.fromEntries(Object.entries(form.space_counts).filter(([, n]) => n > 0)),
       lat: form.lat !== null && !isNaN(Number(form.lat)) ? Number(form.lat) : null,
@@ -551,7 +556,7 @@ function EditPropertyContent() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Niveles</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1" title="Pisos de la casa, o niveles internos del departamento (dúplex)">Niveles</label>
                 <select
                   value={form.levels}
                   onChange={(e) => setForm({ ...form, levels: Number(e.target.value) })}
@@ -562,6 +567,22 @@ function EditPropertyContent() {
                   ))}
                 </select>
               </div>
+
+              {usesFloorLevel(form.category) && (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1" title="Piso del edificio donde está la propiedad">Piso donde se ubica</label>
+                  <select
+                    value={form.floor_level === null ? '' : form.floor_level}
+                    onChange={(e) => setForm({ ...form, floor_level: e.target.value === '' ? null : Number(e.target.value) })}
+                    className="w-full text-xs font-medium p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
+                  >
+                    <option value="">Sin especificar</option>
+                    {floorOptionsFor(form.floor_level).map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Const. (m²)</label>

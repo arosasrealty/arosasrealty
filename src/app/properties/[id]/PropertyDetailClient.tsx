@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { jsPDF } from 'jspdf';
 import CopyAddressButton from '@/components/CopyAddressButton';
-import { formatLevel } from '@/lib/propertyLevels';
+import { formatFloor, formatLevel } from '@/lib/propertyLevels';
 import {
   buildFullAddress,
   buildWhatsAppMessage,
@@ -46,6 +46,7 @@ interface Property {
   amenities?: string[] | string;
   parking_spaces: number;
   levels: number;
+  floor_level?: number | null;
   land_area_sqm: number;
   extra_spaces?: string[];
   space_counts?: Record<string, number>;
@@ -288,7 +289,10 @@ export default function PropertyDetailClient({ id: propertyId }: PageProps) {
       { label: 'Recamaras', value: `${property.bedrooms || 0}` },
       { label: 'Banos', value: `${property.bathrooms || 0}` },
       { label: 'Estacionamiento', value: `${property.parking_spaces || 0}` },
-      { label: 'Niveles', value: formatLevel(property.levels, true) },
+      ...(property.floor_level != null ? [{ label: 'Piso', value: formatFloor(property.floor_level, true) }] : []),
+      ...(property.floor_level == null || (property.levels || 1) > 1
+        ? [{ label: 'Niveles', value: formatLevel(property.levels) }]
+        : []),
       { label: 'Construccion', value: `${property.area_sqm || 0} m²` },
       { label: 'Terreno', value: `${property.land_area_sqm || 0} m²` },
     ];
@@ -617,10 +621,18 @@ export default function PropertyDetailClient({ id: propertyId }: PageProps) {
                   <span className="text-xs font-bold text-slate-500 leading-tight">Estacionamiento</span>
                   <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{property.parking_spaces || 0}</span>
                 </div>
-                <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
-                  <span className="text-xs font-bold text-slate-500 leading-tight">Niveles</span>
-                  <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{formatLevel(property.levels)}</span>
-                </div>
+                {property.floor_level != null && (
+                  <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
+                    <span className="text-xs font-bold text-slate-500 leading-tight">Piso</span>
+                    <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{formatFloor(property.floor_level)}</span>
+                  </div>
+                )}
+                {(property.floor_level == null || (property.levels || 1) > 1) && (
+                  <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
+                    <span className="text-xs font-bold text-slate-500 leading-tight">Niveles</span>
+                    <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{formatLevel(property.levels)}</span>
+                  </div>
+                )}
                 <div className="bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100 flex flex-col justify-center">
                   <span className="text-xs font-bold text-slate-500 leading-tight">Construcción</span>
                   <span className="text-base font-black text-slate-900 leading-tight mt-0.5">{property.area_sqm || 0} m²</span>

@@ -32,6 +32,7 @@ interface Property {
   show_on_landing?: boolean;
   parking_spaces?: number;
   levels?: number;
+  floor_level?: number | null;
   land_area_sqm?: number;
 }
 
@@ -271,7 +272,7 @@ export default function AdminDashboardPage() {
                       <span>🛏️ {prop.bedrooms || 0} rec</span>
                       <span>🚿 {prop.bathrooms || 0} baños</span>
                       <span>🚗 {prop.parking_spaces || 0} est.</span>
-                      <span>🏢 {levelShortText(prop.levels)}</span>
+                      <span>🏢 {levelShortText(prop)}</span>
                       <span>📐 Const: {prop.area_sqm || 0} m²</span>
                       <span>🌱 Terreno: {prop.land_area_sqm || 0} m²</span>
                     </div>

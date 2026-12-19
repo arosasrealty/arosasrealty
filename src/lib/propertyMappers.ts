@@ -72,6 +72,7 @@ export interface CatalogueProperty {
   bathrooms?: number;
   parking_spaces?: number;
   levels?: number;
+  floor_level?: number | null;
   area_sqm?: number;
   land_area_sqm?: number;
   mainImage: string | null;
@@ -82,7 +83,7 @@ export interface CatalogueProperty {
 const CATALOGUE_KEYS = [
   'id', 'short_code', 'title', 'type', 'category', 'price', 'currency',
   'street', 'street_number', 'interior_number', 'neighborhood', 'city', 'state', 'postal_code',
-  'bedrooms', 'bathrooms', 'parking_spaces', 'levels', 'area_sqm', 'land_area_sqm',
+  'bedrooms', 'bathrooms', 'parking_spaces', 'levels', 'floor_level', 'area_sqm', 'land_area_sqm',
   'status', 'created_at',
 ] as const;
 
