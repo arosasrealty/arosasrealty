@@ -555,19 +555,6 @@ function EditPropertyContent() {
                 />
               </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1" title="Pisos de la casa, o niveles internos del departamento (dúplex)">Niveles</label>
-                <select
-                  value={form.levels}
-                  onChange={(e) => setForm({ ...form, levels: Number(e.target.value) })}
-                  className="w-full text-xs font-medium p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
-                >
-                  {levelOptionsFor(form.levels).map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-
               {usesFloorLevel(form.category) && (
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1" title="Piso del edificio donde está la propiedad">Piso donde se ubica</label>
@@ -583,6 +570,24 @@ function EditPropertyContent() {
                   </select>
                 </div>
               )}
+
+              <div>
+                <label
+                  className="text-[11px] font-bold text-slate-600 block mb-1"
+                  title={usesFloorLevel(form.category) ? 'Niveles dentro del mismo departamento: 1 = un solo nivel, 2 = dúplex' : 'Pisos o plantas de la casa'}
+                >
+                  {usesFloorLevel(form.category) ? 'Niveles internos' : 'Niveles de la casa'}
+                </label>
+                <select
+                  value={form.levels}
+                  onChange={(e) => setForm({ ...form, levels: Number(e.target.value) })}
+                  className="w-full text-xs font-medium p-2.5 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-blue-600"
+                >
+                  {levelOptionsFor(form.levels).map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Const. (m²)</label>
